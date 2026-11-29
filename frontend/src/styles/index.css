@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-blush: #e8b4bc;
+  --color-blush-soft: #f6dde0;
+  --color-rose: #d9929f;
+  --color-mauve: #8a6275;
+  --color-lavender: #b7a9cf;
+  --color-lavender-soft: #e7e1f1;
+  --color-cream: #fbf6ef;
+  --color-ivory: #fffdf9;
+  --color-coffee: #5c4033;
+  --color-coffee-deep: #3d2a21;
+
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+
+  --radius-card: 1.75rem;
+  --shadow-soft: 0 12px 40px -18px rgb(92 64 51 / 0.25);
+  --shadow-lift: 0 22px 50px -20px rgb(92 64 51 / 0.35);
+}
+
+@layer base {
+  body {
+    @apply bg-cream font-sans text-coffee antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display text-coffee-deep;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-mauve);
+    outline-offset: 3px;
+  }
+}
