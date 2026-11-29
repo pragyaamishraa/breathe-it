@@ -160,7 +160,10 @@ def build_forecast(entry: Cached[HourlySeries], now: datetime, days: int) -> sch
 class AirService:
     def __init__(self, client: OpenMeteoClient) -> None:
         self._client = client
-        self._cache: AsyncTTLCache[HourlySeries] = AsyncTTLCache(AIR_TTL, MAX_STALE)
+        # A failed cold load otherwise makes each browser retry hit Open-Meteo again.
+        self._cache: AsyncTTLCache[HourlySeries] = AsyncTTLCache(
+            AIR_TTL, MAX_STALE, failure_ttl=60
+        )
 
     async def _series(self, latitude: float, longitude: float) -> Cached[HourlySeries]:
         # 2 decimals is about 1 km, far finer than the model grid

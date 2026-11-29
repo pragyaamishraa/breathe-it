@@ -108,7 +108,6 @@ def _timeout(request):
     [
         (_timeout, 504, "upstream_timeout", 2),
         (lambda r: httpx.Response(500), 502, "upstream_unavailable", 2),
-        (lambda r: httpx.Response(429), 503, "upstream_rate_limited", 1),
         (lambda r: httpx.Response(400), 502, "upstream_unavailable", 1),
         (lambda r: httpx.Response(200, text="<html>"), 502, "upstream_invalid", 1),
         (lambda r: httpx.Response(200, json={"hourly": {}}), 502, "upstream_invalid", 1),
@@ -124,6 +123,15 @@ def test_upstream_failures(client, upstream, failure, status, code, calls):
 def test_retry_recovers(client, upstream):
     upstream.failure = lambda r: httpx.Response(503) if len(upstream.calls) == 1 else None
     assert client.get("/api/v1/air/current", params=AT).status_code == 200
+
+
+def test_rate_limited_response_preserves_retry_after(client, upstream):
+    upstream.failure = lambda r: httpx.Response(429, headers={"Retry-After": "120"})
+    response = client.get("/api/v1/air/current", params=AT)
+    assert (response.status_code, response.json()["error"]["code"]) == (503, "upstream_rate_limited")
+    assert response.headers["retry-after"] == "120"
+    assert client.get("/api/v1/air/current", params=AT).headers["retry-after"] == "120"
+    assert len(upstream.calls) == 1
 
 
 def test_compare_partial_failure(client, upstream):
@@ -171,5 +179,31 @@ def test_cache_merges_inflight_and_serves_stale():
         now[0] = 500
         with pytest.raises(AppError):
             await cache.get("k", fail)
+
+    asyncio.run(scenario())
+
+
+def test_cache_honours_retry_after_and_serves_stale_during_cooldown():
+    async def scenario():
+        now = [0.0]
+        calls = []
+        cache = AsyncTTLCache(ttl=10, max_stale=100, failure_ttl=5, clock=lambda: now[0])
+
+        async def load():
+            calls.append(1)
+            return "fresh"
+
+        async def rate_limited():
+            calls.append(1)
+            raise AppError("upstream_rate_limited", "busy", 503, {"Retry-After": "30"})
+
+        assert (await cache.get("k", load)).value == "fresh"
+        now[0] = 11
+        assert (await cache.get("k", rate_limited)).stale is True
+        assert (await cache.get("k", rate_limited)).stale is True
+        assert len(calls) == 2
+        now[0] = 41
+        assert (await cache.get("k", rate_limited)).stale is True
+        assert len(calls) == 3
 
     asyncio.run(scenario())

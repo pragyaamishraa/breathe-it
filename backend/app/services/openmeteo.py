@@ -84,7 +84,9 @@ class OpenMeteoClient:
                 logger.warning("Open-Meteo request failed: %s", type(exc).__name__)
                 continue
             if response.status_code == 429:
-                raise AppError("upstream_rate_limited", "The data provider is busy.", 503)
+                retry_after = response.headers.get("Retry-After")
+                headers = {"Retry-After": retry_after} if retry_after else None
+                raise AppError("upstream_rate_limited", "The data provider is busy.", 503, headers)
             if response.status_code >= 500:
                 continue
             if response.status_code != 200:
