@@ -89,6 +89,15 @@ export function useChat(place: Place) {
       setBusy(false)
     }
   }
+  const recheck = async () => {
+  setAvailable(null)
 
-  return { messages, busy, available, send }
+  try {
+    const response = await apiFetch(PATH)
+    setAvailable(response.status !== 404)
+  } catch {
+    setAvailable(false)
+  }
+}
+  return { messages, busy, available, send, recheck }
 }
