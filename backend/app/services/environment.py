@@ -42,14 +42,16 @@ def _clean(value: float | None, factor: float = 1.0) -> float | None:
 
 def normalise(payload: AirPayload) -> HourlySeries:
     offset = timezone(timedelta(seconds=payload.utc_offset_seconds))
-    times = [datetime.fromtimestamp(t, offset) for t in payload.hourly["time"]]
+    times = [datetime.fromtimestamp(t, offset) for t in payload.hourly["time"] if t is not None]
     empty: list[float | None] = [None] * len(times)
     pollutants = {}
     for name, field in POLLUTANT_FIELDS.items():
         raw = payload.hourly.get(field)
         factor = _FACTORS.get((payload.hourly_units.get(field, ""), cpcb.RULES[name].unit))
         # an unknown unit is treated as missing rather than guessed
-        pollutants[name] = empty if raw is None or factor is None else [_clean(v, factor) for v in raw]
+        pollutants[name] = (
+            empty if raw is None or factor is None else [_clean(v, factor) for v in raw]
+        )
     return HourlySeries(
         latitude=payload.latitude,
         longitude=payload.longitude,

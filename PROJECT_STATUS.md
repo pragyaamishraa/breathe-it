@@ -1,7 +1,5 @@
 # Breathe it: project status
 
-Deadline: **29 November 2026, 11:59 PM IST**
-
 ## Done
 - Architecture, project setup and design system
 - Backend: location search, current, forecast and compare endpoints, AQI engine, caching, rate limits
@@ -20,21 +18,15 @@ Deadline: **29 November 2026, 11:59 PM IST**
   - Errors for missing key, rejected key, quota, unknown model, timeout, empty reply
   - Separate chat rate limit
 
-## Verified
-- Live Open-Meteo smoke test passed on the owner's machine (29 Nov, reported by owner)
-- `pytest`: 88 passed (Open-Meteo and Gemini mocked)
-- `npm run build` passes
-- Real `google-genai` SDK against a local imitation of Google's API: streaming and error mapping
-- Browser: chat streaming, two turns, quota error, retry, unconfigured banner
+- Quality pass (30 Nov): ruff, mypy, ESLint, Vitest, CI, security headers, skip link, page titles
+- Deployed to Vercel and Render by the owner
 
-## Not done
-- **No call to real Gemini yet** (needs the owner's key and model)
-- Answer quality and safety behaviour of the real model not evaluated
-- `POST /api/v1/planner` (planner ranks forecast hours in the browser)
-- Deployment and GitHub push
-- Not tested: stale banner, geolocation, real phone, other browsers, screen reader
-- No city detail drawer
+## Verified (30 Nov)
+- Backend: `pytest` 90 passed (Open-Meteo and Gemini mocked), ruff and mypy clean
+- Frontend: 15 tests passed, ESLint clean, production build passes
 
-## Next
-1. Add `GEMINI_API_KEY` and `GEMINI_MODEL`, ask real questions, check answers against the dashboard
-2. Deploy (Render, then Vercel)
+## Known limitations
+- Planner ranks forecast hours in the browser; there is no planner endpoint
+- Free hosting shares outbound IP addresses, so the data provider may rate-limit requests
+- Real Gemini answer quality has not been systematically evaluated
+- Not tested: screen readers, browsers other than Chromium

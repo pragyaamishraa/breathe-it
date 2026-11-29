@@ -1,21 +1,31 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { useLocation, useOutlet } from 'react-router-dom'
 import { Skeleton } from '../components/ui/Skeleton'
 import { pageTransition } from '../motion/variants'
 import { AmbientBackground } from './AmbientBackground'
 import { NavBar } from './NavBar'
+import { pageTitle } from './navigation'
 import { ServerStatus } from './ServerStatus'
 
 export function AppShell() {
   const { pathname } = useLocation()
   // useOutlet keeps the old page's element alive while it animates out.
   const outlet = useOutlet()
+  useEffect(() => {
+    document.title = pageTitle(pathname)
+  }, [pathname])
   return (
     <div className="flex min-h-dvh flex-col">
+      <a
+        href="#main"
+        className="sr-only rounded-full bg-coffee px-4 py-2 text-cream focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50"
+      >
+        Skip to content
+      </a>
       <AmbientBackground />
       <NavBar />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <AnimatePresence mode="wait" initial={false} onExitComplete={() => window.scrollTo(0, 0)}>
           <motion.div key={pathname} variants={pageTransition} initial="initial" animate="animate" exit="exit">
             <Suspense fallback={<Skeleton className="h-96" />}>{outlet}</Suspense>

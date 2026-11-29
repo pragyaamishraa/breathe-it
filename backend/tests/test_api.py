@@ -14,8 +14,12 @@ def test_location_search_is_cached(client, upstream):
     first = client.get("/api/v1/locations/search", params={"q": " Lucknow "})
     client.get("/api/v1/locations/search", params={"q": "lucknow"})
     assert first.json()["results"][0] == {
-        "name": "Lucknow", "region": "Uttar Pradesh", "country": "India",
-        "latitude": 26.85, "longitude": 80.92, "timezone": "Asia/Kolkata",
+        "name": "Lucknow",
+        "region": "Uttar Pradesh",
+        "country": "India",
+        "latitude": 26.85,
+        "longitude": 80.92,
+        "timezone": "Asia/Kolkata",
     }
     assert len(upstream.calls) == 1
 
@@ -81,8 +85,20 @@ def test_forecast(client):
 
 def test_forecast_skips_empty_tail(client, upstream):
     tail = [75.0] * 48 + [None] * (HOURS - 48)
-    upstream.air = air_payload(**{k: tail for k in ("pm2_5", "pm10", "nitrogen_dioxide",
-        "sulphur_dioxide", "ozone", "carbon_monoxide", "us_aqi")})
+    upstream.air = air_payload(
+        **{
+            k: tail
+            for k in (
+                "pm2_5",
+                "pm10",
+                "nitrogen_dioxide",
+                "sulphur_dioxide",
+                "ozone",
+                "carbon_monoxide",
+                "us_aqi",
+            )
+        }
+    )
     body = client.get("/api/v1/air/forecast", params=AT).json()
     assert len(body["hourly"]) == 12
     assert body["trend"]["direction"] == "unknown"
@@ -128,7 +144,10 @@ def test_retry_recovers(client, upstream):
 def test_rate_limited_response_preserves_retry_after(client, upstream):
     upstream.failure = lambda r: httpx.Response(429, headers={"Retry-After": "120"})
     response = client.get("/api/v1/air/current", params=AT)
-    assert (response.status_code, response.json()["error"]["code"]) == (503, "upstream_rate_limited")
+    assert (response.status_code, response.json()["error"]["code"]) == (
+        503,
+        "upstream_rate_limited",
+    )
     assert response.headers["retry-after"] == "120"
     assert client.get("/api/v1/air/current", params=AT).headers["retry-after"] == "120"
     assert len(upstream.calls) == 1
@@ -136,8 +155,10 @@ def test_rate_limited_response_preserves_retry_after(client, upstream):
 
 def test_compare_partial_failure(client, upstream):
     upstream.failure = lambda r: httpx.Response(500) if r.url.params["latitude"] == "10.0" else None
-    cities = [{"name": "A", "latitude": 26.85, "longitude": 80.92},
-              {"name": "B", "latitude": 10, "longitude": 10}]
+    cities = [
+        {"name": "A", "latitude": 26.85, "longitude": 80.92},
+        {"name": "B", "latitude": 10, "longitude": 10},
+    ]
     results = client.post("/api/v1/compare", json={"locations": cities}).json()["results"]
     assert results[0]["data"]["indian_aqi"]["value"] == 149 and results[0]["error"] is None
     assert results[1]["data"] is None and results[1]["error"]["code"] == "upstream_unavailable"

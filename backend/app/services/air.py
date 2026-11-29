@@ -1,6 +1,8 @@
 """Fetch (cached) and shape air-quality responses."""
 
-from datetime import datetime, timedelta, timezone
+from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from app.core.cache import AsyncTTLCache, Cached
 from app.schemas import air as schemas
@@ -15,7 +17,7 @@ TREND_THRESHOLD_PERCENT = 10
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _round(value: float | None, decimals: int = 1) -> float | None:
@@ -26,14 +28,14 @@ def _int(value: float | None) -> int | None:
     return None if value is None else int(aqi.round_half_up(value))
 
 
-def _mean(values: list[float]) -> float:
+def _mean(values: Sequence[float]) -> float:
     return sum(values) / len(values)
 
 
 def _meta(entry: Cached[HourlySeries]) -> schemas.Meta:
     series = entry.value
     return schemas.Meta(
-        fetched_at=datetime.fromtimestamp(entry.stored_at, timezone.utc),
+        fetched_at=datetime.fromtimestamp(entry.stored_at, UTC),
         stale=entry.stale,
         timezone=series.timezone,
         latitude=series.latitude,
@@ -100,6 +102,7 @@ def _trend(series: HourlySeries, i: int) -> schemas.Trend:
     if len(before) < 16 or len(after) < 16 or _mean(before) == 0:
         return schemas.Trend(direction="unknown", change_percent=None)
     change = (_mean(after) - _mean(before)) / _mean(before) * 100
+    direction: Literal["improving", "worsening", "steady"]
     if abs(change) < TREND_THRESHOLD_PERCENT:
         direction = "steady"
     else:
@@ -161,9 +164,7 @@ class AirService:
     def __init__(self, client: OpenMeteoClient) -> None:
         self._client = client
         # A failed cold load otherwise makes each browser retry hit Open-Meteo again.
-        self._cache: AsyncTTLCache[HourlySeries] = AsyncTTLCache(
-            AIR_TTL, MAX_STALE, failure_ttl=60
-        )
+        self._cache: AsyncTTLCache[HourlySeries] = AsyncTTLCache(AIR_TTL, MAX_STALE, failure_ttl=60)
 
     async def _series(self, latitude: float, longitude: float) -> Cached[HourlySeries]:
         # 2 decimals is about 1 km, far finer than the model grid
