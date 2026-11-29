@@ -31,7 +31,7 @@ def round_half_up(value: float, decimals: int = 0) -> float:
 
 
 def category_for(value: int) -> str:
-    for (_, high), name in zip(cpcb.INDEX_BANDS, cpcb.CATEGORIES):
+    for (_, high), name in zip(cpcb.INDEX_BANDS, cpcb.CATEGORIES, strict=True):
         if value <= high:
             return name
     return cpcb.CATEGORIES[-1]
@@ -45,7 +45,7 @@ def index_for(pollutant: str, concentration: float) -> tuple[int, bool]:
     """
     rule = cpcb.RULES[pollutant]
     c = round_half_up(max(concentration, 0.0), rule.decimals)
-    for (low, high), (index_low, index_high) in zip(rule.bands, cpcb.INDEX_BANDS):
+    for (low, high), (index_low, index_high) in zip(rule.bands, cpcb.INDEX_BANDS, strict=False):
         if c <= high:
             index = index_low + (index_high - index_low) * (c - low) / (high - low)
             return int(round_half_up(max(index, index_low))), False
@@ -63,7 +63,9 @@ def sub_index(pollutant: str, series: Sequence[float | None], end: int) -> SubIn
         return SubIndex(pollutant, None, len(valid), None)
     average = sum(valid) / len(valid)
     value, extrapolated = index_for(pollutant, average)
-    return SubIndex(pollutant, round_half_up(average, rule.decimals), len(valid), value, extrapolated)
+    return SubIndex(
+        pollutant, round_half_up(average, rule.decimals), len(valid), value, extrapolated
+    )
 
 
 def overall(sub_indices: Mapping[str, SubIndex]) -> AqiResult:

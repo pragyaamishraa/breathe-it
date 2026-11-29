@@ -1,6 +1,5 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-
 from typing import Any
 
 import httpx
@@ -10,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.rate_limit import RateLimiter, limit_requests
+from app.core.security import add_security_headers
 from app.routers import air, assistant, health, locations
 from app.services.air import AirService
 from app.services.gemini import GeminiService
@@ -50,6 +50,7 @@ def create_app(
         allow_headers=["Content-Type"],
     )
     register_error_handlers(app)
+    add_security_headers(app)
     # /health for the hosting platform, /api/v1/health for the frontend
     app.include_router(health.router)
     app.include_router(health.router, prefix=API_PREFIX)

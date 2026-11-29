@@ -24,7 +24,9 @@ BODY = {
 def chunk(text: str | None, finish: str | None = None) -> types.GenerateContentResponse:
     parts = [types.Part(text=text)] if text else []
     return types.GenerateContentResponse(
-        candidates=[types.Candidate(content=types.Content(role="model", parts=parts), finish_reason=finish)]
+        candidates=[
+            types.Candidate(content=types.Content(role="model", parts=parts), finish_reason=finish)
+        ]
     )
 
 
@@ -87,7 +89,11 @@ def test_streams_tokens_then_done(make):
     response = make().post(URL, json=BODY)
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/event-stream")
-    assert events(response) == [("token", {"text": "Hello "}), ("token", {"text": "there."}), ("done", {})]
+    assert events(response) == [
+        ("token", {"text": "Hello "}),
+        ("token", {"text": "there."}),
+        ("done", {}),
+    ]
 
 
 def test_context_is_fetched_by_the_server(make, fake):

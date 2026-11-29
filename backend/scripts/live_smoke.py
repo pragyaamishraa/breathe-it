@@ -5,7 +5,8 @@ Exit code 0 = all checks passed, 1 = a check failed, 2 = Open-Meteo unreachable.
 """
 
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from itertools import pairwise
 
 import httpx
 from fastapi.testclient import TestClient
@@ -39,25 +40,31 @@ def get(client: TestClient, path: str, **params) -> dict:
 
 def inspect_raw(lat: float, lon: float) -> None:
     print("\nRaw provider reply")
-    raw = httpx.get(
-        AIR_URL,
-        params={
-            "latitude": lat,
-            "longitude": lon,
-            "hourly": ",".join([*POLLUTANT_FIELDS.values(), "us_aqi"]),
-            "past_days": 1,
-            "forecast_days": 5,
-            "timezone": "auto",
-            "timeformat": "unixtime",
-        },
-        timeout=15,
-    ).raise_for_status().json()
+    raw = (
+        httpx.get(
+            AIR_URL,
+            params={
+                "latitude": lat,
+                "longitude": lon,
+                "hourly": ",".join([*POLLUTANT_FIELDS.values(), "us_aqi"]),
+                "past_days": 1,
+                "forecast_days": 5,
+                "timezone": "auto",
+                "timeformat": "unixtime",
+            },
+            timeout=15,
+        )
+        .raise_for_status()
+        .json()
+    )
     hours = len(raw["hourly"]["time"])
     print(f"  timezone={raw['timezone']} offset={raw['utc_offset_seconds']}s hours={hours}")
     for name, series in raw["hourly"].items():
         if name != "time":
             missing = sum(v is None for v in series)
-            print(f"  {name:18} unit={raw['hourly_units'].get(name)!r:10} missing={missing}/{hours}")
+            print(
+                f"  {name:18} unit={raw['hourly_units'].get(name)!r:10} missing={missing}/{hours}"
+            )
     for name, field in POLLUTANT_FIELDS.items():
         unit = raw["hourly_units"].get(field)
         if any(v is not None for v in raw["hourly"].get(field, [])):
@@ -100,7 +107,7 @@ def main() -> None:
         print(f"  indian_aqi={now['indian_aqi']}\n  us_aqi={now['us_aqi']}")
         for p in now["pollutants"]:
             print(f"  {p}")
-        age = datetime.now(timezone.utc) - datetime.fromisoformat(now["valid_at"])
+        age = datetime.now(UTC) - datetime.fromisoformat(now["valid_at"])
         check(0 <= age.total_seconds() < 3600, "valid_at is within the past hour")
         check(now["kind"] == "modelled" and not now["meta"]["stale"], "modelled and fresh")
         check_aqi(now)
@@ -116,7 +123,7 @@ def main() -> None:
         for key in ("indian_aqi", "us_aqi"):
             print(f"  hours without {key}: {sum(h[key] is None for h in hourly)}")
         check(len(hourly) > 24, "more than 24 forecast hours")
-        check(all(a < b for a, b in zip(times, times[1:])), "timestamps increase")
+        check(all(a < b for a, b in pairwise(times)), "timestamps increase")
         check(all(h["kind"] == "forecast" for h in hourly[1:]), "future hours labelled forecast")
 
         inspect_raw(round(at["lat"], 2), round(at["lon"], 2))

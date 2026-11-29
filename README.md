@@ -1,8 +1,30 @@
 # Breathe it
 
-**Know your air. Own your day.** An AI-powered urban air quality assistant.
+**Know your air. Own your day.** An urban air quality assistant that turns modelled air-quality data into practical choices.
 
-In development: see [PROJECT_STATUS.md](PROJECT_STATUS.md). The dashboard, forecast, city explorer and day planner work on modelled Open-Meteo data. The AI assistant uses Gemini once a key and model are configured. The planner ranks forecast hours in the browser.
+**Live app:** https://breathe-it-five.vercel.app/
+
+## Features
+- **Dashboard:** estimated Indian AQI and US AQI, kept separate, with pollutant detail
+- **AI assistant:** streamed Gemini answers grounded in data the server fetches itself
+- **Day planner:** lowest-AQI hours for your activity and time window (ranked in the browser)
+- **Forecast:** hourly and daily charts for up to 5 days
+- **City explorer:** compare up to four places, each failing independently
+
+## Architecture
+```mermaid
+flowchart LR
+  U[Browser] --> F[React + TypeScript on Vercel]
+  F -->|REST and SSE| B[FastAPI on Render]
+  B --> O[Open-Meteo air and geocoding]
+  B --> G[Gemini]
+```
+
+## Quality, security and accessibility
+- CI runs lint, format, type checks, tests and the production build
+- API keys stay on the server; CORS allow-list, input validation, rate limits and security headers
+- Caching, merged in-flight requests and stale-data fallback
+- Skip link, per-page titles, table view for charts and reduced-motion support
 
 ## Requirements
 Node.js 22.12+ and Python 3.13.
@@ -16,7 +38,9 @@ pip install -r requirements-dev.txt
 cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
-Check: `http://localhost:8000/health`. Tests: `pytest`.
+Check: `http://localhost:8000/health`.
+
+Checks: `ruff check . && ruff format --check . && mypy && pytest`
 
 ## Frontend (http://localhost:5173)
 In a second terminal:
@@ -26,7 +50,7 @@ npm ci
 cp .env.example .env
 npm run dev
 ```
-Production build: `npm run build`.
+Checks: `npm run lint && npm test && npm run build`
 
 ## API
 
@@ -90,10 +114,13 @@ Air data is cached 15 minutes (searches 24 hours), and identical requests in fli
 
 Data: [Open-Meteo](https://open-meteo.com/) and CAMS (attribution required; the free API is for non-commercial use, so check their terms).
 
-## Test deploy
+## Deployment
 1. Push this folder to GitHub.
 2. **Render:** New > Blueprint, pick the repo (uses `render.yaml`).
 3. **Vercel:** import the repo, set root directory to `frontend`, add `VITE_API_BASE_URL` = your Render URL.
 4. In Render, set `CORS_ORIGINS` = your Vercel URL (no trailing slash) and redeploy.
 
 Never commit `.env` files or API keys.
+
+## License
+[MIT](LICENSE)

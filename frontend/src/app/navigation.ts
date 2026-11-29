@@ -7,3 +7,9 @@ export const sections = [
   { to: '/forecast', label: 'Forecast', short: 'Forecast', icon: ChartSpline },
   { to: '/explorer', label: 'City Explorer', short: 'Cities', icon: Building2 },
 ]
+
+export function pageTitle(pathname: string) {
+  if (pathname === '/') return 'Breathe it'
+  const section = sections.find((s) => s.to === pathname)
+  return `${section?.label ?? 'Page not found'} · Breathe it`
+}

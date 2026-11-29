@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from itertools import pairwise
 from typing import Any
 
 import httpx
@@ -43,7 +44,7 @@ class AirPayload(BaseModel):
             raise ValueError("missing timestamps")
         if any(len(series) != len(times) for series in self.hourly.values()):
             raise ValueError("series lengths differ")
-        if any(b - a != 3600 for a, b in zip(times, times[1:])):
+        if any(b - a != 3600 for a, b in pairwise([t for t in times if t is not None])):
             raise ValueError("timestamps are not hourly")
         return self
 

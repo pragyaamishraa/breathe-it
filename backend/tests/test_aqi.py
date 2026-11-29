@@ -17,7 +17,7 @@ from app.standards import cpcb
     ],
 )
 def test_upper_breakpoints_map_to_band_tops(pollutant, uppers):
-    for concentration, expected in zip(uppers, (50, 100, 200, 300, 400)):
+    for concentration, expected in zip(uppers, (50, 100, 200, 300, 400), strict=True):
         assert aqi.index_for(pollutant, concentration) == (expected, False)
 
 
@@ -49,7 +49,9 @@ def test_severe_is_extrapolated_and_capped():
     assert aqi.index_for("pm2_5", 5000) == (500, True)
 
 
-@pytest.mark.parametrize(("value", "name"), [(50, "Good"), (51, "Satisfactory"), (201, "Poor"), (401, "Severe")])
+@pytest.mark.parametrize(
+    ("value", "name"), [(50, "Good"), (51, "Satisfactory"), (201, "Poor"), (401, "Severe")]
+)
 def test_categories(value, name):
     assert aqi.category_for(value) == name
 

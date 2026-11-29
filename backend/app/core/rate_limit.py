@@ -28,7 +28,9 @@ class RateLimiter:
                 queue.popleft()
         if len(hits) >= self._per_client or len(self._all) >= self._overall:
             raise AppError(
-                "rate_limited", "Too many requests. Please wait a minute and try again.", 429,
+                "rate_limited",
+                "Too many requests. Please wait a minute and try again.",
+                429,
                 headers={"Retry-After": "60"},
             )
         hits.append(now)

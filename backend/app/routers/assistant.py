@@ -41,7 +41,9 @@ async def chat(request: Request, body: ChatRequest) -> StreamingResponse:
             yield sse("error", {"code": exc.code, "message": exc.message})
         except Exception:
             logger.exception("Chat failed")
-            yield sse("error", {"code": "internal_error", "message": "Something went wrong on our side."})
+            yield sse(
+                "error", {"code": "internal_error", "message": "Something went wrong on our side."}
+            )
 
     return StreamingResponse(
         events(),

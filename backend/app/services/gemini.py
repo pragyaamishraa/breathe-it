@@ -35,19 +35,31 @@ def map_error(exc: Exception) -> AppError:
     if isinstance(exc, errors.APIError):
         text = f"{exc.status} {exc.details}"
         if exc.code in (401, 403) or "API_KEY_INVALID" in text or "API key" in text:
-            return _error("gemini_auth", "The AI service key was rejected. The site owner needs to check it.", 502)
+            return _error(
+                "gemini_auth",
+                "The AI service key was rejected. The site owner needs to check it.",
+                502,
+            )
         if exc.code == 429:
-            return _error("gemini_quota", "The AI has reached its usage limit. Please try again later.", 429)
+            return _error(
+                "gemini_quota", "The AI has reached its usage limit. Please try again later.", 429
+            )
         if exc.code == 404:
             return _error("gemini_model", "The configured AI model is not available.", 502)
         if exc.code == 504:
-            return _error("gemini_timeout", "The AI took too long to answer. Please try again.", 504)
-    return _error("gemini_unavailable", "The AI service is unavailable right now. Please try again.", 502)
+            return _error(
+                "gemini_timeout", "The AI took too long to answer. Please try again.", 504
+            )
+    return _error(
+        "gemini_unavailable", "The AI service is unavailable right now. Please try again.", 502
+    )
 
 
 class GeminiService:
     def __init__(self, settings: Settings, client: Any | None = None) -> None:
-        self._key = settings.gemini_api_key.get_secret_value().strip() if settings.gemini_api_key else ""
+        self._key = (
+            settings.gemini_api_key.get_secret_value().strip() if settings.gemini_api_key else ""
+        )
         self._model = (settings.gemini_model or "").strip()
         self._client = client
 
@@ -57,7 +69,9 @@ class GeminiService:
 
     def require_configured(self) -> None:
         if not self.configured:
-            raise _error("gemini_not_configured", "The AI assistant is not set up on the server yet.", 503)
+            raise _error(
+                "gemini_not_configured", "The AI assistant is not set up on the server yet.", 503
+            )
 
     def _get_client(self) -> Any:
         if self._client is None:
@@ -71,7 +85,9 @@ class GeminiService:
         """Yield text pieces. `turns` are (role, text) with role "user" or "model"."""
         self.require_configured()
         contents = [types.Content(role=role, parts=[types.Part(text=text)]) for role, text in turns]
-        config = types.GenerateContentConfig(system_instruction=system, max_output_tokens=MAX_OUTPUT_TOKENS)
+        config = types.GenerateContentConfig(
+            system_instruction=system, max_output_tokens=MAX_OUTPUT_TOKENS
+        )
         sent = False
         finish = ""
         try:

@@ -12,7 +12,10 @@ logger = logging.getLogger(__name__)
 
 class AppError(Exception):
     def __init__(
-        self, code: str, message: str, status_code: int = 400,
+        self,
+        code: str,
+        message: str,
+        status_code: int = 400,
         headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)

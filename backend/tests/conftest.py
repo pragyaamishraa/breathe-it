@@ -49,8 +49,14 @@ class FakeOpenMeteo:
         self.air = air_payload()
         self.geocoding: dict = {
             "results": [
-                {"name": "Lucknow", "admin1": "Uttar Pradesh", "country": "India",
-                 "latitude": 26.85, "longitude": 80.92, "timezone": "Asia/Kolkata"}
+                {
+                    "name": "Lucknow",
+                    "admin1": "Uttar Pradesh",
+                    "country": "India",
+                    "latitude": 26.85,
+                    "longitude": 80.92,
+                    "timezone": "Asia/Kolkata",
+                }
             ]
         }
         self.failure = None  # callable(request) -> response or raises
